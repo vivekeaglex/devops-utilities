@@ -76,8 +76,11 @@ jobs:
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" >nul || exit /b 1
           where cl || exit /b 1
 
-          echo [build-native] (1/2) installing enhanced 'common' to local repo...
-          call mvnw.cmd %MAVEN_FLAGS% -pl common clean install || exit /b 1
+          rem The runner starts with an empty ~/.m2, so install every module cbsapi depends on
+          rem (common with Hibernate enhancement, settings, home, client, accounts, ...), not
+          rem just 'common' as build-native.bat does on a machine that already has them.
+          echo [build-native] (1/2) installing cbsapi's sibling modules to local repo...
+          call mvnw.cmd %MAVEN_FLAGS% -pl cbsapi -am clean install || exit /b 1
 
           echo [build-native] (2/2) compiling native image...
           call mvnw.cmd %MAVEN_FLAGS% -Pnative -pl cbsapi clean package native:compile || exit /b 1
