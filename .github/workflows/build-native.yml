@@ -32,8 +32,18 @@ jobs:
     env:
       MAVEN_FLAGS: -B -ntp -DskipTests -Djacoco.skip=true -Dspotbugs.skip=true
     steps:
+      - name: Check BACKEND_REPO_TOKEN secret
+        shell: pwsh
+        env:
+          BACKEND_REPO_TOKEN: ${{ secrets.BACKEND_REPO_TOKEN }}
+        run: |
+          if (-not $env:BACKEND_REPO_TOKEN) {
+            Write-Output "::error::Secret BACKEND_REPO_TOKEN is not set. Add it under Settings > Secrets and variables > Actions (fine-grained PAT, Contents: Read-only on the coBankBackend repo)."
+            exit 1
+          }
+
       - name: Check out coBankBackend
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: ${{ inputs.backend_repo }}
           ref: ${{ inputs.backend_ref }}
@@ -76,7 +86,7 @@ jobs:
           dir cbsapi\target\cbsapi.exe cbsapi\target\*.dll
 
       - name: Upload cbsapi.exe and DLLs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: cbsapi-native-windows-x64
           path: |
@@ -87,7 +97,7 @@ jobs:
 
       - name: Upload native-image error report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: native-image-error-report
           path: coBankBackend/cbsapi/target/svm_err_*.md
