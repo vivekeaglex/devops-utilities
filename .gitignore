@@ -18,3 +18,7 @@ cobank-deploy/.license-vendor/vendor-private.key
 # OS / editor noise
 Thumbs.db
 .DS_Store
+
+# ProGuard download cache and obfuscation maps (the map decodes obfuscated code: vendor only)
+cobank-deploy/obfuscate/.proguard/
+*.mapping.txt

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Only used to fetch ProGuard and its runtime dependencies from Maven Central:
+       mvnw -f obfuscate\pom.xml dependency:copy-dependencies -DoutputDirectory=<dir>
+     obfuscate-jar.ps1 does this for you; nothing here is built or shipped. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.eaglex.cbs.devops</groupId>
+    <artifactId>proguard-fetch</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+
+    <properties>
+        <proguard.version>7.9.1</proguard.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.guardsquare</groupId>
+            <artifactId>proguard-base</artifactId>
+            <version>${proguard.version}</version>
+        </dependency>
+    </dependencies>
+</project>
