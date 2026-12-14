@@ -1,0 +1,20 @@
+# Build outputs (regenerable; the .env inside holds the DB password)
+cobank-deploy/out/
+
+# Vendor license signing key — NEVER commit or ship
+cobank-deploy/.license-vendor/vendor-private.key
+
+# Per-client secrets and runtime files
+**/.env
+**/.env.*.local
+**/license.key
+**/public-url.txt
+**/fingerprint.txt
+*.log
+
+# Compiled Java artifacts (regenerable from the .java sources)
+**/*.class
+
+# OS / editor noise
+Thumbs.db
+.DS_Store

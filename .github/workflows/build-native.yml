@@ -1,0 +1,94 @@
+# CI version of cobank-deploy/build-native.bat: compiles coBankBackend's cbsapi module to a
+# native Windows executable (cbsapi.exe + sidecar DLLs) on a GitHub-hosted Windows runner, so
+# the build does not need Smart App Control turned off on a local machine.
+#
+# Run it from the Actions tab ("Build native exe" -> Run workflow). The exe and its DLLs are
+# uploaded as the "cbsapi-native-windows-x64" artifact; download it and pass it to
+# package-native.ps1 (see cobank-deploy/README-native.md, "Build in GitHub Actions").
+#
+# One-time setup: coBankBackend is a private repo in another account, so add a repository
+# secret BACKEND_REPO_TOKEN holding a fine-grained PAT with "Contents: Read-only" on it.
+name: Build native exe
+
+on:
+  workflow_dispatch:
+    inputs:
+      backend_ref:
+        description: coBankBackend branch, tag or commit to build
+        required: true
+        default: develop
+      backend_repo:
+        description: coBankBackend repository (owner/name)
+        required: true
+        default: AdminEagleX/coBankBackend
+
+permissions:
+  contents: read
+
+jobs:
+  native-windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      MAVEN_FLAGS: -B -ntp -DskipTests -Djacoco.skip=true -Dspotbugs.skip=true
+    steps:
+      - name: Check out coBankBackend
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.backend_repo }}
+          ref: ${{ inputs.backend_ref }}
+          token: ${{ secrets.BACKEND_REPO_TOKEN }}
+          path: coBankBackend
+
+      # GraalVM for JDK 25+ (Spring Boot 4's reachability metadata needs GraalVM 23+).
+      - name: Set up GraalVM
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: graalvm
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: maven
+          native-image-job-reports: 'true'
+
+      - name: Show toolchain
+        shell: cmd
+        run: |
+          java -version
+          native-image --version
+
+      # Same two steps as build-native.bat, with MSVC loaded from the runner's Visual Studio.
+      - name: Install enhanced 'common' and compile native image
+        shell: cmd
+        working-directory: coBankBackend
+        run: |
+          for /f "usebackq delims=" %%I in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSDIR=%%I"
+          if not defined VSDIR ( echo ERROR: MSVC not found on runner & exit /b 1 )
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" >nul || exit /b 1
+          where cl || exit /b 1
+
+          echo [build-native] (1/2) installing enhanced 'common' to local repo...
+          call mvnw.cmd %MAVEN_FLAGS% -pl common clean install || exit /b 1
+
+          echo [build-native] (2/2) compiling native image...
+          call mvnw.cmd %MAVEN_FLAGS% -Pnative -pl cbsapi clean package native:compile || exit /b 1
+
+          if not exist cbsapi\target\cbsapi.exe ( echo ERROR: cbsapi.exe was not produced & exit /b 1 )
+          dir cbsapi\target\cbsapi.exe cbsapi\target\*.dll
+
+      - name: Upload cbsapi.exe and DLLs
+        uses: actions/upload-artifact@v4
+        with:
+          name: cbsapi-native-windows-x64
+          path: |
+            coBankBackend/cbsapi/target/cbsapi.exe
+            coBankBackend/cbsapi/target/*.dll
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload native-image error report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-image-error-report
+          path: coBankBackend/cbsapi/target/svm_err_*.md
+          if-no-files-found: ignore
